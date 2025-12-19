@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Patient Profile - Doctor View</title>
+  <style>
+    /* [All previous CSS remains exactly the same until modal styles] */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f3f4f6; --bg-elevated: #ffffff; --border-subtle: #e2e4ea; --accent: #0b79d0;
+      --accent-soft: #e2f2ff; --accent-strong: #085a9a; --text-main: #111827; --text-muted: #6b7280;
+      --danger: #d7263d; --shadow-soft: 0 10px 30px rgba(15, 23, 42, 0.07); --radius-lg: 16px;
+      --radius-md: 12px; --radius-pill: 999px; --transition-fast: 150ms ease-out; --nav-height: 64px;
+    }
+    html, body { height: 100%; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #f9fafb, #e5e7eb);
+      color: var(--text-main); -webkit-font-smoothing: antialiased;
+    }
+    .app-shell { height: 100vh; max-width: 960px; margin: 0 auto; padding: 10px 10px calc(var(--nav-height) + 10px); display: flex; flex-direction: column; gap: 10px; }
+    .top-bar { background: rgba(255,255,255,0.96); backdrop-filter: blur(12px); border-radius: 999px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 8px 20px rgba(15,23,42,0.08); }
+    .top-bar-left { display: flex; align-items: center; gap: 10px; }
+    .logo-pill { width: 32px; height: 32px; border-radius: 12px; background: linear-gradient(135deg,#0ea5e9,#0369a1); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:0.9rem; }
+    .header-text { display: flex; flex-direction: column; gap: 1px; }
+    .header-title { font-size: 0.9rem; font-weight: 600; }
+    .header-subtitle { font-size: 0.75rem; color: var(--text-muted); }
+    .icon-button { border:none; background:transparent; border-radius:999px; width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; color:var(--text-muted); cursor:pointer; }
+    .icon-button:active { background:#e5e7eb; }
+    .main-layout { flex:1; display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:10px; }
+    .card { background:rgba(255,255,255,0.98); border-radius:var(--radius-lg); box-shadow:var(--shadow-soft); padding:14px 14px 12px; display:flex; flex-direction:column; gap:10px; }
+    .card-header { display:flex; align-items:center; justify-content:space-between; }
+    .card-header h1 { font-size:1rem; font-weight:600; }
+    .card-footer { display:flex; justify-content:flex-end; margin-top:4px; }
+    .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:10px; row-gap:6px; }
+    .form-group { display:flex; flex-direction:column; gap:2px; }
+    .form-group label { font-size:0.7rem; letter-spacing:0.02em; text-transform:uppercase; color:var(--text-muted); }
+    .form-group input, .form-group select { border-radius:10px; border:1px solid var(--border-subtle); padding:8px 10px; font-size:0.82rem; background:#f9fafb; outline:none; }
+    .form-group input:focus, .form-group select:focus { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent-soft); background:#fff; }
+    .form-group input:disabled, .form-group select:disabled { background:#f3f4f6; color:#9ca3af; }
+    .btn-primary { border:none; border-radius:var(--radius-pill); padding:8px 16px; font-size:0.82rem; font-weight:600; background:linear-gradient(135deg,#0ea5e9,#0369a1); color:#fff; cursor:pointer; box-shadow:0 8px 18px rgba(37,99,235,0.3); }
+    .btn-primary:active { transform:scale(0.96); }
+    .btn-primary:disabled { opacity:0.6; cursor:default; box-shadow:none; }
+    .chip { border-radius:var(--radius-pill); padding:4px 10px; font-size:0.7rem; background:#e5e7eb; color:#374151; display:inline-flex; align-items:center; gap:4px; }
+    .chip-outline { background:transparent; border:1px solid #d1d5db; cursor:pointer; }
+    .chip-outline.active { border-color:var(--accent); background:var(--accent-soft); color:var(--accent-strong); }
+    .chip-soft { background:#f3f4f6; color:#4b5563; }
+    .patient-header { display:flex; gap:10px; align-items:center; }
+    .photo-wrapper { position:relative; flex-shrink:0; }
+    .patient-photo { width:76px; height:76px; border-radius:22px; object-fit:cover; border:3px solid #e5e7eb; box-shadow:0 6px 16px rgba(15,23,42,0.22); }
+    .status-pill { position:absolute; bottom:-4px; left:4px; padding:2px 6px; font-size:0.6rem; border-radius:var(--radius-pill); background:#dcfce7; color:#166534; }
+    .patient-meta { display:flex; flex-direction:column; gap:4px; min-width:0; }
+    .patient-name { font-size:0.95rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .patient-tags { display:flex; flex-wrap:wrap; gap:4px; }
+    .divider { height:1px; background:#e5e7eb; margin-top:2px; }
+    .infographic { flex:1; display:flex; align-items:flex-end; }
+    .infographic-main { width:100%; border-radius:var(--radius-md); border:1px solid var(--border-subtle); box-shadow:0 8px 22px rgba(15,23,42,0.18); }
+    .bottom-nav { position:fixed; left:0; right:0; bottom:8px; margin:0 auto; max-width:960px; height:var(--nav-height); padding:6px 10px; border-radius:999px; background:rgba(15,23,42,0.96); backdrop-filter:blur(20px); display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px; box-shadow:0 14px 40px rgba(15,23,42,0.7); z-index:30; }
+    .nav-item { border-radius:999px; border:none; background:transparent; color:rgba(249,250,251,0.8); font-size:0.7rem; display:flex; align-items:center; justify-content:center; gap:4px; cursor:pointer; padding-inline:4px; transition:all var(--transition-fast); }
+    .nav-item:active { transform:scale(0.96); }
+    .nav-item:hover { background:rgba(148,163,184,0.18); }
+    .nav-item-danger { background:rgba(248,113,113,0.12); color:#fecaca; }
+    .nav-label { white-space:nowrap; }
+    .nav-badge { font-size:0.6rem; padding:2px 6px; border-radius:999px; background:rgba(248,250,252,0.2); }
+
+    /* Modal (no dim) */
+    .modal-backdrop { position:fixed; inset:0; pointer-events:none; display:flex; align-items:flex-end; justify-content:center; z-index:20; }
+    .modal-backdrop.active { pointer-events:auto; }
+    .modal-sheet { width:100%; max-width:960px; background:#f9fafb; border-radius:24px 24px 0 0; box-shadow:0 -18px 40px rgba(15,23,42,0.45); padding:8px 14px calc(20px + var(--nav-height)); max-height:90vh; overflow-y:auto; transform:translateY(100%); transition:transform 300ms ease-out; }
+    .modal-backdrop.active .modal-sheet { transform:translateY(0); }
+    .modal-handle { width:36px; height:4px; border-radius:999px; background:#d1d5db; margin:4px auto 12px; }
+    .modal-title { font-size:1.2rem; font-weight:600; margin-bottom:12px; }
+    .modal-section { margin-bottom:20px; }
+    .modal-section h3 { font-size:1rem; margin-bottom:8px; color:var(--accent-strong); }
+    .search-input { width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-subtle); margin-bottom:12px; font-size:0.9rem; }
+    .note-item, .appt-item, .vital-item, .bill-item { padding:10px; background:#fff; border-radius:10px; margin-bottom:8px; box-shadow:0 2px 6px rgba(0,0,0,0.05); }
+    .note-date { font-size:0.75rem; color:var(--text-muted); }
+    table { width:100%; border-collapse:collapse; }
+    th, td { padding:8px; text-align:left; border-bottom:1px solid #e5e7eb; font-size:0.85rem; }
+    th { background:#f1f5f9; }
+    textarea { width:100%; height:100px; padding:10px; border-radius:10px; border:1px solid var(--border-subtle); resize:none; }
+    .modal-actions { display:flex; justify-content:flex-end; gap:12px; margin-top:20px; }
+
+    @media (max-width:768px) { .main-layout { grid-template-columns:1.1fr 0.9fr; } .form-grid { grid-template-columns:1fr; } }
+    @media (max-width:480px) { .main-layout { grid-template-columns:1fr; } .right-panel { order:-1; } .bottom-nav { border-radius:20px; } .patient-photo { width:70px; height:70px; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <div class="logo-pill">PX</div>
+        <div class="header-text">
+          <div class="header-title">Patient Profile</div>
+          <div class="header-subtitle">Dr. Workspace</div>
+        </div>
+      </div>
+      <button class="icon-button" aria-label="More options">⋮</button>
+    </header>
+
+    <main class="main-layout">
+      <section class="card left-panel">
+        <header class="card-header">
+          <h1>Demographics</h1>
+          <button class="chip chip-outline" id="editToggleBtn">Edit</button>
+        </header>
+        <div class="form-grid" id="patientForm">
+          <div class="form-group"><label for="fullName">Full Name</label><input id="fullName" type="text" value="John Michael Doe" disabled></div>
+          <div class="form-group"><label for="age">Age</label><input id="age" type="number" value="42" disabled></div>
+          <div class="form-group"><label for="sex">Sex</label><select id="sex" disabled><option selected>Male</option><option>Female</option><option>Other</option></select></div>
+          <div class="form-group"><label for="idNum">ID #</label><input id="idNum" type="text" value="P-2025-78412" disabled></div>
+          <div class="form-group"><label for="email">Email</label><input id="email" type="email" value="john.doe@example.com" disabled></div>
+          <div class="form-group"><label for="address">Address</label><input id="address" type="text" value="123 Medical Lane, Health City" disabled></div>
+          <div class="form-group"><label for="tel">Telephone #</label><input id="tel" type="tel" value="+1 (555) 123-4567" disabled></div>
+          <div class="form-group"><label for="nok">Next of Kin (NOK)</label><input id="nok" type="text" value="Jane Doe (Wife)" disabled></div>
+          <div class="form-group"><label for="nokTel">NOK Contact</label><input id="nokTel" type="tel" value="+1 (555) 987-6543" disabled></div>
+        </div>
+        <div class="card-footer">
+          <button class="btn-primary" id="saveBtn" disabled>Save Changes</button>
+        </div>
+      </section>
+
+      <section class="card right-panel">
+        <div class="patient-header">
+          <div class="photo-wrapper">
+            <img src="https://www.shutterstock.com/image-photo/handsome-middle-age-doctor-man-260nw-1497402776.jpg" alt="Patient Photo" class="patient-photo"/>
+            <span class="status-pill status-stable">Stable</span>
+          </div>
+          <div class="patient-meta">
+            <div class="patient-name">John Michael Doe</div>
+            <div class="patient-tags">
+              <span class="chip chip-soft">ID: P-2025-78412</span>
+              <span class="chip chip-soft">Male · 42</span>
+            </div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="infographic">
+          <img class="infographic-main" src="https://static.vecteezy.com/system/resources/previews/068/999/676/non_2x/human-internal-organ-colorful-icon-set-for-healthcare-medical-anatomy-symbols-collection-anatomy-organ-element-design-pack-brain-heart-lung-bladder-liver-kidney-stomach-intestine-pancreas-vector.jpg" alt="Organs"/>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-item" data-action="notes"><span class="nav-label">Notes</span></button>
+      <button class="nav-item" data-action="sensitive"><span class="nav-label">Sensitive</span><span class="nav-badge">PIN</span></button>
+      <button class="nav-item" data-action="appointments"><span class="nav-label">Appts</span></button>
+      <button class="nav-item" data-action="message"><span class="nav-label">Message</span></button>
+      <button class="nav-item" data-action="vitals"><span class="nav-label">Vitals</span></button>
+      <button class="nav-item" data-action="billing"><span class="nav-label">Billing</span></button>
+      <button class="nav-item nav-item-danger" data-action="emergency"><span class="nav-label">Emergency</span></button>
+      <button class="nav-item" data-action="logout"><span class="nav-label">Logout</span></button>
+    </nav>
+  </div>
+
+  <!-- Enhanced Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-content" id="modalContent">
+        <!-- Dynamic content injected via JS -->
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn-secondary" id="cancelBtn">Cancel</button>
+        <button class="modal-btn modal-btn-secondary" id="closeBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Edit functionality (unchanged)
+    const editBtn = document.getElementById('editToggleBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const inputs = document.querySelectorAll('#patientForm input, #patientForm select');
+    editBtn.addEventListener('click', () => {
+      const isEditing = editBtn.classList.toggle('active');
+      editBtn.textContent = isEditing ? 'Cancel' : 'Edit';
+      inputs.forEach(i => i.disabled = !isEditing);
+      saveBtn.disabled = !isEditing;
+    });
+    saveBtn.addEventListener('click', () => {
+      alert('Changes saved!');
+      editBtn.classList.remove('active'); editBtn.textContent = 'Edit';
+      inputs.forEach(i => i.disabled = true); saveBtn.disabled = true;
+    });
+
+    // Modal controls
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalContent = document.getElementById('modalContent');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const closeBtn = document.getElementById('closeBtn');
+
+    function openModal(html) {
+      modalContent.innerHTML = html;
+      modalBackdrop.classList.add('active');
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove('active');
+    }
+
+    cancelBtn.onclick = closeBtn.onclick = closeModal;
+
+    // Tab actions with rich content
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+        let html = `<div class="modal-title">Loading...</div>`;
+
+        if (action === 'notes') {
+          html = `
+            <div class="modal-title">General Encounter Notes</div>
+            <input type="text" class="search-input" id="noteSearch" placeholder="Search notes..." />
+            <div id="notesList">
+              <div class="note-item"><strong>Dec 15, 2025</strong><div class="note-date">Follow-up hypertension</div><p>BP 138/86. Patient reports occasional headaches. Increased Lisinopril to 20mg daily.</p></div>
+              <div class="note-item"><strong>Nov 02, 2025</strong><div class="note-date">Annual physical</div><p>Routine labs ordered. Weight stable. No new complaints.</p></div>
+              <div class="note-item"><strong>Sep 20, 2025</strong><div class="note-date">Flu vaccination</div><p>Administered flu shot. No adverse reaction.</p></div>
+            </div>`;
+        } else if (action === 'sensitive') {
+          const pin = prompt('Enter PIN to access Sensitive Information:');
+          if (pin !== '1234') { alert('Incorrect PIN'); return; }
+          html = `
+            <div class="modal-title">Sensitive Information</div>
+            <div class="modal-section">
+              <h3>Allergies</h3>
+              <p><strong>Penicillin</strong> - Rash & anaphylaxis (2008)</p>
+            </div>
+            <div class="modal-section">
+              <h3>Psychiatric History</h3>
+              <p>Mild anxiety (2019–2021), treated with brief CBT. No current medication.</p>
+            </div>
+            <div class="modal-section">
+              <h3>Social History</h3>
+              <p>Occasional alcohol (2–3 drinks/week). Non-smoker.</p>
+            </div>`;
+        } else if (action === 'appointments') {
+          html = `
+            <div class="modal-title">Appointments</div>
+            <div class="modal-section">
+              <h3>Upcoming</h3>
+              <div class="appt-item"><strong>Jan 10, 2026 – 10:30 AM</strong><p>Follow-up Cardiology</p></div>
+            </div>
+            <div class="modal-section">
+              <h3>Past</h3>
+              <div class="appt-item"><strong>Dec 15, 2025</strong><p>General Follow-up</p></div>
+              <div class="appt-item"><strong>Nov 02, 2025</strong><p>Annual Physical</p></div>
+            </div>`;
+        } else if (action === 'message') {
+          html = `
+            <div class="modal-title">Send Secure Message</div>
+            <div class="modal-section">
+              <label>Subject</label>
+              <input type="text" class="search-input" placeholder="e.g., Lab results discussion" />
+              <label style="margin-top:12px;">Message</label>
+              <textarea placeholder="Type your message here..."></textarea>
+              <div style="margin-top:12px;text-align:right;">
+                <button class="btn-primary" onclick="alert('Message sent securely!'); closeModal();">Send Message</button>
+              </div>
+            </div>`;
+        } else if (action === 'vitals') {
+          html = `
+            <div class="modal-title">Vitals & Parameters Log</div>
+            <div class="modal-section">
+              <h3>Recent Readings</h3>
+              <table>
+                <thead><tr><th>Date</th><th>BP</th><th>HR</th><th>Temp</th><th>Weight</th></tr></thead>
+                <tbody>
+                  <tr><td>Dec 15</td><td>138/86</td><td>78</td><td>98.6°F</td><td>182 lbs</td></tr>
+                  <tr><td>Nov 02</td><td>142/88</td><td>82</td><td>98.4°F</td><td>183 lbs</td></tr>
+                  <tr><td>Sep 20</td><td>136/84</td><td>76</td><td>98.7°F</td><td>181 lbs</td></tr>
+                </tbody>
+              </table>
+              <p style="margin-top:12px; font-style:italic; color:var(--text-muted);">Trend chart would appear here in full app.</p>
+            </div>`;
+        } else if (action === 'billing') {
+          html = `
+            <div class="modal-title">Billing, Charges & E-Receipts</div>
+            <div class="modal-section">
+              <table>
+                <thead><tr><th>Date</th><th>Description</th><th>Amount</th></tr></thead>
+                <tbody>
+                  <tr><td>Dec 15, 2025</td><td>Office Visit - Follow-up</td><td>$150.00</td></tr>
+                  <tr><td>Nov 02, 2025</td><td>Annual Physical + Labs</td><td>$320.00</td></tr>
+                  <tr><td>Sep 20, 2025</td><td>Flu Vaccination</td><td>$45.00</td></tr>
+                </tbody>
+                <tfoot><tr><td colspan="2"><strong>Total Outstanding</strong></td><td><strong>$515.00</strong></td></tr></tfoot>
+              </table>
+              <div style="margin-top:16px;text-align:right;">
+                <button class="btn-primary" onclick="alert('E-Receipt emailed!')">Email Receipts</button>
+              </div>
+            </div>`;
+        } else if (action === 'emergency') {
+          if (!confirm('Activate Emergency Access?\nThis grants full record access.')) return;
+          html = `
+            <div class="modal-title" style="color:var(--danger);">Emergency Access Activated</div>
+            <div class="modal-section">
+              <p><strong>All restrictions removed.</strong> You now have complete access to the patient's medical record for emergency care.</p>
+              <p style="margin-top:12px;">This action is logged: Dec 19, 2025.</p>
+            </div>`;
+        } else if (action === 'logout') {
+          if (confirm('Log out of the session?')) {
+            alert('Logged out successfully');
+            // In real app: window.location = '/login';
+          }
+          return;
+        }
+
+        openModal(html);
+
+        // Live search for notes
+        if (action === 'notes') {
+          setTimeout(() => {
+            const search = document.getElementById('noteSearch');
+            const items = document.querySelectorAll('.note-item');
+            if (search) {
+              search.addEventListener('input', () => {
+                const term = search.value.toLowerCase();
+                items.forEach(item => {
+                  const text = item.textContent.toLowerCase();
+                  item.style.display = text.includes(term) ? '' : 'none';
+                });
+              });
+            }
+          }, 100);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
